@@ -275,7 +275,7 @@ dialog .df{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;borde
     <section class="card" aria-labelledby="hFeed">
       <div class="card-h">
         <h2 id="hFeed" data-h="live intercept" data-n="Live view">Live view</h2>
-        <span class="drain hidden" id="drain" role="img" aria-label="The battery is running down while the camera is on" data-tip="While the camera is on it uses roughly 35 times more battery than on standby.">
+        <span class="drain hidden" id="drain" role="img" aria-label="The battery is running down while the camera is on" data-tip="While the camera is on it uses roughly 6 times more battery than on standby.">
           <svg viewBox="0 -9 64 44" aria-hidden="true">
             <rect class="glow" x="2" y="2" width="50" height="22" rx="5"/>
             <rect class="lvl" x="6" y="6" width="42" height="14" rx="2"/>
@@ -930,10 +930,10 @@ setInterval(() => {
     const left = Math.max(0, (feed.ends - Date.now()) / 1000);
     $("prog").style.width = (100 - left / streamMax * 100) + "%";
     $("feedMeta").textContent = `Live · closes in ${Math.floor(left/60)}:${pad(Math.floor(left%60))}`;
-    // Battery cost of this view, in standby time (estimates: ~110 mA live, ~3 mA idle)
-    const used = (Date.now() - (feed.ends - streamMax * 1000)) / 1000 * (110 / 3);
+    // Battery cost of this view, in standby time (estimates: ~110 mA live, ~17 mA idle)
+    const used = (Date.now() - (feed.ends - streamMax * 1000)) / 1000 * (110 / 17);
     const cost = used < 3600 ? Math.max(1, Math.round(used / 60)) + " min" : (used / 3600).toFixed(1) + " h";
-    $("drain").dataset.tip = "While the camera is on it uses roughly 35 times more battery than on standby. This view so far ≈ " + cost + " of standby.";
+    $("drain").dataset.tip = "While the camera is on it uses roughly 6 times more battery than on standby. This view so far ≈ " + cost + " of standby.";
   }
   if (isHacker() && status) {
     const hex = n => (n >>> 0).toString(16).toUpperCase().padStart(8, "0");

@@ -75,10 +75,10 @@ static const char *TAG = "camera";
 #define BATTERY_ADC_CHANNEL ADC_CHANNEL_0
 #define BATTERY_DIVIDER     2
 #define BATTERY_LOG_SECONDS 3600
-#define CHARGE_JUMP_MV      150  // a rise this big between readings means it was charged
+#define CHARGE_JUMP_MV      150  // a rise this big above the lowest reading since the last charge
 
-#define FW_VERSION "2d.10"
-#define FW_BUILD   32  // bump with FW_VERSION; stored in boot events
+#define FW_VERSION "2d.12"
+#define FW_BUILD   34 // bump with FW_VERSION; stored in boot events
 
 #define STREAM_MAX_SECONDS 180
 #define TEMP_LIMIT_C 75  // a stream stops if the chip gets this hot
@@ -117,7 +117,10 @@ static esp_timer_handle_t s_reconnect_timer;
 
 static adc_oneshot_unit_handle_t s_adc;
 static adc_cali_handle_t s_adc_cali;
-static int s_last_battery_mv;
+// Lowest reading since the last charge. A charge raises the voltage over hours, often
+// less than CHARGE_JUMP_MV per hourly reading, so compare against this floor rather
+// than the previous reading.
+static int s_charge_floor_mv;
 
 // How the picture should be turned for viewing, as an EXIF orientation (1 = as is,
 // 2-8 = mirrored and/or rotated). The page applies it to the live view; single
@@ -828,6 +831,16 @@ static void blink(int times) {
     }
 }
 
+static void check_charged(int mv) {
+    if (!mv) return;
+    if (s_charge_floor_mv && mv - s_charge_floor_mv > CHARGE_JUMP_MV) {
+        history_add(EV_CHARGED, mv, 0);
+        s_charge_floor_mv = mv;
+    } else if (!s_charge_floor_mv || mv < s_charge_floor_mv) {
+        s_charge_floor_mv = mv;
+    }
+}
+
 // Hourly battery reading plus the sleep share over that hour.
 static void log_battery(void) {
     static int64_t last_us, last_sleep_us;
@@ -837,10 +850,7 @@ static void log_battery(void) {
     last_sleep_us = sleep_us;
 
     int mv = battery_mv();
-    if (mv && s_last_battery_mv && mv - s_last_battery_mv > CHARGE_JUMP_MV) {
-        history_add(EV_CHARGED, mv, 0);
-    }
-    if (mv) s_last_battery_mv = mv;
+    check_charged(mv);
     history_add(EV_BATTERY, mv, permille);
 
     // Conditions over the same hour: signal, chip temperature, Wi-Fi drops.
@@ -900,7 +910,9 @@ void app_main(void) {
     load_orient();
     temp_init();
     battery_init();
-    s_last_battery_mv = battery_mv();
+    // Start from the last reading before this boot, so a charge while it was off
+    // (switch off, or flat) is still noticed below.
+    s_charge_floor_mv = history_last_battery_mv();
 
     set_max_freq(IDLE_MAX_FREQ_MHZ);
     ESP_ERROR_CHECK(esp_pm_lock_create(ESP_PM_CPU_FREQ_MAX, 0, "camera", &s_camera_lock));
@@ -918,6 +930,13 @@ void app_main(void) {
     esp_ota_mark_app_valid_cancel_rollback();
     esp_netif_sntp_sync_wait(pdMS_TO_TICKS(15000));  // so the boot event gets a timestamp
     history_add(EV_BOOT, esp_reset_reason(), FW_BUILD);
+    // The first readings after boot sometimes come back 0 (out of range); retry a little.
+    int boot_mv = 0;
+    for (int i = 0; i < 10 && !boot_mv; i++) {
+        boot_mv = battery_mv();
+        if (!boot_mv) vTaskDelay(pdMS_TO_TICKS(500));
+    }
+    check_charged(boot_mv);
     if (s_led_enabled) {
         set_led(true);
         vTaskDelay(pdMS_TO_TICKS(BRIDGE_SECONDS * 1000));

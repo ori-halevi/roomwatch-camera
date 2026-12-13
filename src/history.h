@@ -25,6 +25,8 @@ typedef enum {
 bool history_init(void);
 void history_add(event_type_t type, uint16_t a, uint32_t b);
 uint32_t history_count(void);
+// mV of the newest EV_BATTERY record found at init, 0 if none.
+uint16_t history_last_battery_mv(void);
 
 // Streams every stored record, oldest first, as a JSON array of
 // [seq, unix_time, type, a, b]. unix_time is 0 before the clock was set.

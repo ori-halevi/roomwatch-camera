@@ -50,7 +50,7 @@ Usage profile it was designed for: about one minute of viewing every two days. A
 | `/capture` | One JPEG (503 while someone is streaming) |
 | `/api/status` | JSON: battery mV, RSSI, uptime, sleep share, firmware version, chip temperature, … |
 | `/api/events` | History ring: boots, views (with the viewing device, battery voltage under load and peak chip temperature), captures, hourly battery voltage + sleep share, hourly RSSI / chip temperature / Wi-Fi drops, Wi-Fi drops and recoveries (time offline), charges, updates. Record layout in `src/history.h`. |
-| `POST /api/charged` | Mark "charged now" (also detected automatically from a +150 mV jump) |
+| `POST /api/charged` | Mark "charged now" (also detected automatically: +150 mV above the lowest reading since the last charge, checked hourly and at boot) |
 | `POST /api/orient` | Image rotation / mirror |
 | `POST /update?key=…` | OTA firmware update (key from `secrets.h`) |
 | `/log`, `/stats`, `/tasks`, `/set` | Diagnostics: ESP log ring buffer, PM profiling, task list, live power-save tuning |
@@ -81,7 +81,23 @@ Counter-intuitively, min-modem beat max-modem here: each wake is ~7 ms instead o
 | After one capture | 11 h | −1.3 ± 1.8 mV/day |
 | What the old XCLK leak would have shown | | about −36 mV/day |
 
-Rough idle estimate: 2–4 mA, i.e. months per charge.
+That test was read as "2–4 mA idle, months per charge". **That was wrong:** it ran on the flat part of the LiPo curve (~3.95 V), where the voltage barely moves whatever the load is.
+
+**Full-cycle measurement (December 2026).** 11 days after a charge, with the sensor never started, the battery went from 4.035 V to 3.80 V, roughly half its charge. That is **about three weeks per charge**, or roughly 15–20 mA if the cell really holds 10 Ah (both the voltage curve and the cell's capacity are uncertain).
+
+Time to fall through the same voltage range, past the flat part:
+
+| Range | Sensor used earlier in the cycle | Sensor never started |
+|---|---|---|
+| 3.93 → 3.85 V | 34 h | 40 h |
+| 3.92 → 3.82 V | 53 h | 43 h |
+
+No consistent difference, so there is no significant extra drain after using the camera. The load is constant:
+
+- **The board:** Seeed specifies 5 mA in light sleep for the XIAO ESP32S3 Sense, against 2 mA for the plain XIAO ESP32S3. The camera's supplies can't be switched off.
+- **The radio:** the chip is awake ~6 % of the time for Wi-Fi beacons, an estimated 5–7 mA.
+
+Max-modem was tried again on the final setup and still doesn't help: awake 7.4 % at listen interval 10 (pages take ~1 s), against 5.8 % for min-modem (~0.2 s). What's left is a DTIM period of 3 on the router (not tried).
 
 **Measuring current with a cheap multimeter doesn't work on this board.** The DT-830B's mA range has enough burden voltage to brown the ESP32 out on every Wi-Fi burst (reset reason 9, or a half-hung state where ping answers but HTTP doesn't). The 10 A range doesn't brown it out but is too coarse. The battery-voltage history ended up being the better instrument.
 

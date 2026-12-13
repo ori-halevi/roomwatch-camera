@@ -33,6 +33,7 @@ static uint32_t s_capacity;  // records
 static uint32_t s_head;      // next slot to write
 static uint32_t s_next_seq = 1;
 static uint32_t s_count;
+static uint16_t s_last_battery_mv;  // newest EV_BATTERY at init, for spotting a charge across a reboot
 static SemaphoreHandle_t s_mutex;
 
 static bool valid(const record_t *r) { return r->seq != EMPTY_SEQ && r->seq != 0; }
@@ -49,12 +50,16 @@ bool history_init(void) {
     // Find the newest record; writing resumes in the slot after it.
     record_t *buf = heap_caps_malloc(SECTOR_SIZE, MALLOC_CAP_SPIRAM);
     if (!buf) return false;
-    uint32_t newest_seq = 0, newest_slot = 0;
+    uint32_t newest_seq = 0, newest_slot = 0, battery_seq = 0;
     for (uint32_t off = 0; off < s_part->size; off += SECTOR_SIZE) {
         esp_partition_read(s_part, off, buf, SECTOR_SIZE);
         for (uint32_t i = 0; i < RECORDS_PER_SECTOR; i++) {
             if (!valid(&buf[i])) continue;
             s_count++;
+            if (buf[i].type == EV_BATTERY && buf[i].a && buf[i].seq > battery_seq) {
+                battery_seq = buf[i].seq;
+                s_last_battery_mv = buf[i].a;
+            }
             if (buf[i].seq > newest_seq) {
                 newest_seq = buf[i].seq;
                 newest_slot = off / sizeof(record_t) + i;
@@ -104,6 +109,8 @@ void history_add(event_type_t type, uint16_t a, uint32_t b) {
 }
 
 uint32_t history_count(void) { return s_count; }
+
+uint16_t history_last_battery_mv(void) { return s_last_battery_mv; }
 
 esp_err_t history_send_json(httpd_req_t *req) {
     if (!s_part) return httpd_resp_send_500(req);

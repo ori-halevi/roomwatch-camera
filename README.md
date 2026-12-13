@@ -1,6 +1,6 @@
 # RoomWatch: a battery Wi-Fi camera disguised as a motion sensor
 
-A small, private camera for a room with no power outlet. It runs on a 10,000 mAh battery for months, sits on the wall looking like an ordinary PIR motion detector, and shows a live picture in any browser on the home network with one click. No cloud, no app, no account, no recording.
+A small, private camera for a room with no power outlet. It runs for about three weeks on a charge of its 10,000 mAh battery, sits on the wall looking like an ordinary PIR motion detector, and shows a live picture in any browser on the home network with one click. No cloud, no app, no account, no recording.
 
 Built around a Seeed **XIAO ESP32S3 Sense** with a 120° OV2640 camera, ESP-IDF firmware that spends ~86% of its time in light sleep, and a 3D-printed enclosure designed in OpenSCAD.
 
@@ -9,7 +9,7 @@ Built around a Seeed **XIAO ESP32S3 Sense** with a 120° OV2640 camera, ESP-IDF 
 <table>
 <tr>
 <td align="center" width="38%"><img src="docs/images/mounted.jpg" alt="The camera on the wall, looking like a motion detector" /><br/><sub>On the wall. The black band hides the lens.</sub></td>
-<td align="center"><img src="docs/images/dashboard.jpg" alt="The web dashboard with the live view (blurred) and telemetry" /><br/><sub>The dashboard: live view (blurred here), battery, sleep share, Wi-Fi and history.<br/>23 days since the last charge, 74% left.</sub></td>
+<td align="center"><img src="docs/images/dashboard.jpg" alt="The web dashboard with the live view (blurred) and telemetry" /><br/><sub>The dashboard: live view (blurred here), battery, sleep share, Wi-Fi and history.</sub></td>
 </tr>
 </table>
 
@@ -23,13 +23,13 @@ This camera was built to glance at a room now and then, not to watch people. Its
 - **A light shows when someone is watching.** Whenever the camera is on (a live view or a snapshot), a light inside the case glows. It is tied to the camera in the firmware, so the camera can't be on without it, and its brightness can be adjusted but never set to zero.
 - **The page shows the cost of watching.** While the live view is open, an animated battery next to it keeps draining from green to red.
 - **The camera is off almost all the time.** Opening the page doesn't turn it on: it switches on only when someone clicks to watch, and the live view closes itself after 3 minutes. Each view is logged with its time and length.
-- **The battery makes constant watching impossible.** Idle, the camera draws about 2–4 mA, which is how it lasts for months. While it streams it draws about 30–40 times more. Watching it continuously would empty the 10,000 mAh battery in about three to four days, so it is physically built for a minute here and there, not for surveillance.
+- **The battery makes constant watching impossible.** Idle, the camera draws roughly 15–20 mA, which is how it lasts about three weeks. While it streams it draws about six times more. Watching it continuously would empty the 10,000 mAh battery in about three to four days, so it is physically built for a minute here and there, not for surveillance.
 - **Open source.** Every line of the firmware is in this repository, so anyone can check that it does exactly this and nothing more.
 
 ## Features
 
 - **Instant live view.** The camera stays connected to Wi-Fi in light sleep, so one click on the page shows a picture right away (MJPEG, VGA, ~24 fps). The stream stops by itself after 3 minutes, so a forgotten tab can't drain the battery.
-- **Months per charge.** Idle draw is a few mA (see the [measurements](docs/DEVELOPMENT.md#power-measurements-and-what-moved-the-needle)). It charges over USB-C from the bottom of the case.
+- **About three weeks per charge.** Idle draw is roughly 15–20 mA (see the [measurements](docs/DEVELOPMENT.md#power-measurements-and-what-moved-the-needle)). It charges over USB-C from the bottom of the case.
 - **Local only.** Plain HTTP on your LAN. Nothing leaves the house, and nothing is recorded.
 - **Dashboard** in the firmware: battery voltage and %, estimated time left, time asleep, Wi-Fi drops, chip temperature, and an event log (views, snapshots, reboots, charges, hourly battery readings) kept in flash, so it survives a flat battery.
 - **Snapshot** as a JPEG, image rotation/mirroring, full screen, keyboard shortcuts.
@@ -162,7 +162,7 @@ docs/            DEVELOPMENT.md (measurements, bugs, lessons) and images
 
 ## 🇮🇱 עברית
 
-**ה-RoomWatch** היא מצלמת Wi-Fi קטנה שעובדת על סוללה, לחדר שאין בו שקע. היא נראית כמו גלאי תנועה רגיל על הקיר, ומחזיקה חודשים על סוללה של 10,000mAh. פותחים את הדף בדפדפן בבית, ובלחיצה אחת רואים תמונה חיה.
+**ה-RoomWatch** היא מצלמת Wi-Fi קטנה שעובדת על סוללה, לחדר שאין בו שקע. היא נראית כמו גלאי תנועה רגיל על הקיר, ומחזיקה כשלושה שבועות על סוללה של 10,000mAh. פותחים את הדף בדפדפן בבית, ובלחיצה אחת רואים תמונה חיה.
 
 **פרטיות, וזו המטרה מההתחלה:** המצלמה נבנתה כדי להציץ לחדר מדי פעם, לא כדי לעקוב אחרי אנשים.
 
@@ -171,12 +171,12 @@ docs/            DEVELOPMENT.md (measurements, bugs, lessons) and images
 - 💡 **כשמישהו צופה, נדלק אור.** בכל פעם שהמצלמה דלוקה, בצפייה או בצילום תמונה, נדלקת נורה בתוך הקופסה. הנורה קשורה למצלמה בקוד, כך שהמצלמה לא יכולה לפעול בלי שהיא דולקת, ואי אפשר לכבות אותה.
 - 🪫 **רואים כמה הצפייה עולה.** בזמן צפייה מופיעה בדף סוללה מונפשת שמתרוקנת מירוק לאדום.
 - 💤 **המצלמה כבויה כמעט כל הזמן.** פתיחת הדף לא מדליקה אותה. היא נדלקת רק כשמישהו לוחץ כדי לצפות, ונסגרת לבד אחרי 3 דקות. כל צפייה נרשמת ביומן עם השעה והמשך.
-- 🔋 **הסוללה לא מאפשרת מעקב.** במנוחה המצלמה צורכת מעט מאוד, ולכן מחזיקה חודשים. בזמן צפייה היא צורכת פי 30 עד 40. צפייה רציפה הייתה מרוקנת את הסוללה תוך שלושה-ארבעה ימים.
+- 🔋 **הסוללה לא מאפשרת מעקב.** במנוחה המצלמה צורכת מעט, ולכן מחזיקה כשלושה שבועות. בזמן צפייה היא צורכת בערך פי 6. צפייה רציפה הייתה מרוקנת את הסוללה תוך שלושה-ארבעה ימים.
 - 🔒 **הכל נשאר בבית.** אין ענן, אין אפליקציה ואין חשבון. הקוד פתוח, וכל אחד יכול לבדוק שהוא עושה רק את זה.
 **ועוד:**
 
 - ⚡ **צפייה מיידית.** המצלמה נשארת מחוברת לרשת ב"שינה קלה", ומתעוררת כשמישהו צופה. השידור נסגר לבד אחרי 3 דקות.
-- 🔋 **חודשים על טעינה אחת.** אחרי 23 ימים מהטעינה האחרונה נשארו 74%.
+- 🔋 **כשלושה שבועות על טעינה אחת.**
 - 📊 **לוח בקרה מובנה:** סוללה, זמן שינה, ניתוקי Wi-Fi, טמפרטורה, ויומן אירועים שנשמר גם כשהסוללה נגמרת.
 - 🔄 **עדכון תוכנה דרך ה-Wi-Fi**, עם חזרה אוטומטית לגרסה הקודמת אם משהו נכשל.
 
