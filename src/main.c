@@ -76,9 +76,10 @@ static const char *TAG = "camera";
 #define BATTERY_DIVIDER     2
 #define BATTERY_LOG_SECONDS 3600
 #define CHARGE_JUMP_MV      150  // a rise this big above the lowest reading since the last charge
+#define CHARGE_END_DROP_MV   30  // a fall this big from the peak means the charge is over
 
-#define FW_VERSION "2d.13"
-#define FW_BUILD   35 // bump with FW_VERSION; stored in boot events
+#define FW_VERSION "2d.14"
+#define FW_BUILD   36 // bump with FW_VERSION; stored in boot events
 
 #define STREAM_MAX_SECONDS 180
 #define TEMP_LIMIT_C 75  // a stream stops if the chip gets this hot
@@ -832,10 +833,25 @@ static void blink(int times) {
 }
 
 static void check_charged(int mv) {
+    // After a charge is logged, the floor follows the voltage up until it starts
+    // falling, so one long charge isn't logged again each time it climbs another
+    // CHARGE_JUMP_MV.
+    static bool charging;
     if (!mv) return;
+    if (charging) {
+        if (mv >= s_charge_floor_mv) {
+            s_charge_floor_mv = mv;
+            return;
+        }
+        if (mv > s_charge_floor_mv - CHARGE_END_DROP_MV) return;  // noise
+        charging = false;
+        s_charge_floor_mv = mv;
+        return;
+    }
     if (s_charge_floor_mv && mv - s_charge_floor_mv > CHARGE_JUMP_MV) {
         history_add(EV_CHARGED, mv, 0);
         s_charge_floor_mv = mv;
+        charging = true;
     } else if (!s_charge_floor_mv || mv < s_charge_floor_mv) {
         s_charge_floor_mv = mv;
     }
