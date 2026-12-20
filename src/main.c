@@ -77,8 +77,8 @@ static const char *TAG = "camera";
 #define BATTERY_LOG_SECONDS 3600
 #define CHARGE_JUMP_MV      150  // a rise this big above the lowest reading since the last charge
 
-#define FW_VERSION "2d.12"
-#define FW_BUILD   34 // bump with FW_VERSION; stored in boot events
+#define FW_VERSION "2d.13"
+#define FW_BUILD   35 // bump with FW_VERSION; stored in boot events
 
 #define STREAM_MAX_SECONDS 180
 #define TEMP_LIMIT_C 75  // a stream stops if the chip gets this hot
